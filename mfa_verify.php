@@ -13,6 +13,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
     $_SESSION['mfa_failures'] = (int) ($_SESSION['mfa_failures'] ?? 0) + 1;
     if ((int) $_SESSION['mfa_failures'] > 5) {
         unset($_SESSION['pending_customer_id'], $_SESSION['pending_customer_at']);
+        security_event('mfa_throttled');
         message('Too many authenticator attempts. Sign in again.');
         redirect_to('login.php');
     }
@@ -35,6 +36,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
                 redirect_to('account.php');
             }
         }
+        security_event('mfa_rejected');
         message('The code was invalid, expired or already used. Please try the current code.');
     } catch (Throwable $e) {
         error_log('MFA verification failed: ' . $e->getMessage());
@@ -45,7 +47,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
 page_header('Verify authenticator');
 ?>
 <section class="panel form-width">
-    <p>Enter the six-digit code from your authenticator app to finish signing in.</p>
+    <p>Use only the six-digit code for Starbound Books in your authenticator app. Never enter a code for another service.</p>
     <form method="post">
       <input type="hidden" name="csrf" value="<?= h(csrf_token()) ?>">
       <label for="code">Six-digit verification code</label>
