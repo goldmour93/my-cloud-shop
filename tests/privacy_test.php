@@ -42,3 +42,4 @@ expect_privacy_denial(fn()=>erase_reader(7,'delete'));
 require_privacy_proof(7,time());
 logout_customer();
 expect_privacy_denial(fn()=>require_privacy_proof(7,time()));
+require __DIR__ . '/privacy_database_test.php';

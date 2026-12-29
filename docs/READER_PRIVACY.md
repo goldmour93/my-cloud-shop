@@ -4,7 +4,7 @@ Apply db/06_customer_privacy.sql after 03 and 05 in callumitaly. Confirm a non-n
 
 Use a disposable test database and fictional readers for the tests below. Avoid credentials on a flagged deployment. Do not delete a real reader or an administrator to demonstrate this feature.
 
-1. Run php tests/customer_features_test.php. Check guests are sent to sign-in on privacy_center.php and bad POST tokens receive 403.
+1. Run php tests/customer_features_test.php with pdo_sqlite enabled and sqlsrv disabled to include the two-reader SQLite fixture. Verify that the fixture reports a pass. It translates SQL Server syntax and cannot verify Azure locking or permissions. Check guests are sent to sign-in on privacy_center.php and bad POST tokens receive 403.
 2. Give two disposable readers different wishlist items and orders. Include a declined attempt, a tracking note and a basket. In My account → Privacy centre, sign in again. Check both password and Google flows separately, including MFA for enrolled readers. Google uses its account chooser and can reuse an existing provider session. The app does not force Google password entry.
 3. Download JSON. Confirm only the intended reader and current session basket appear. Check order lines and notes, and absence of public tokens, Google subject, hashes, seeds, session keys and recovery data. Refresh the centre to see the export event. Repeat sign-in/out until more than 20 events have occurred and check the cap.
 4. Try a different reader, expired confirmation (five minutes), incorrect DELETE text and an administrator. Verify no account change. On an isolated copy, deny DELETE on customer_accounts to the test principal and confirm a failed deletion rolls back all prior changes. Restore the test permission.
