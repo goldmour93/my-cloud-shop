@@ -15,8 +15,9 @@ if (session_status() !== PHP_SESSION_ACTIVE) {
 
 function shop_security_headers(): array
 {
+    // Open Library redirects ISBN thumbnails to changing Internet Archive image servers.
     return [
-        "Content-Security-Policy: default-src 'none'; base-uri 'none'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self'; connect-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' https://covers.openlibrary.org",
+        "Content-Security-Policy: default-src 'none'; base-uri 'none'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self'; connect-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' https://covers.openlibrary.org https://*.archive.org",
         'X-Content-Type-Options: nosniff',
         'X-Frame-Options: DENY',
         'Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()',
@@ -184,7 +185,7 @@ function page_header(string $title): void
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>$safeTitle · Starbound Books</title>
-<link rel="stylesheet" href="assets/shop.css?v=2">
+<link rel="stylesheet" href="assets/shop.css?v=3">
 <link rel="stylesheet" href="assets/recommendations.css">
 </head>
 <body>
