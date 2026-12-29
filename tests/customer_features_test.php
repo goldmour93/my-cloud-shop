@@ -43,4 +43,5 @@ foreach ($codes as $code) check_auth(preg_match('/^[0-9a-f]{32}$/D',$code)===1, 
 $_SESSION['admin_proof'] = $proof;
 logout_customer();
 check_auth(!isset($_SESSION['admin_proof']), 'logout clears elevation');
+require __DIR__ . '/privacy_test.php';
 echo "CloudCart account/payment/MFA helper tests: OK\n";

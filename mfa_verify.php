@@ -63,8 +63,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
             if ($affected === 1) {
                 complete_customer_login($id);
                 begin_admin_session($id, $account['mfa_secret']);
-                message('Authenticator verified. Signed in successfully.');
-                redirect_to('account.php');
+                redirect_to(reader_destination());
             }
         }
         security_event('mfa_rejected');

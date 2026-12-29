@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 require_once __DIR__ . '/shop.php';
+require_once __DIR__ . '/reader_activity.php';
 
 /* Accounts created via Google OIDC can have a NULL password_hash.
  */
@@ -54,6 +55,8 @@ function complete_customer_login(int $id): void
         sql('UPDATE dbo.cart_items SET session_key = ? WHERE session_key = ?', [$newKey, $oldKey]);
     }
     sql('UPDATE dbo.customer_accounts SET login_failures = 0, locked_until = NULL WHERE id = ?', [$id]);
+    finish_privacy_login($id, time());
+    record_reader_event($id, 'signed_in');
     security_event('reader_signed_in');
 }
 

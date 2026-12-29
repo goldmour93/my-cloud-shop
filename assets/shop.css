@@ -114,6 +114,11 @@ table{border-collapse:collapse;width:100%;background:#121d37}th,td{padding:.8rem
 .demo-strip .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:.25rem 1rem;padding:.7rem 0}
 .demo-strip strong{color:#f1c681}
 .demo-strip a,.site-footer a{text-decoration:underline;text-underline-offset:.2em}
+.project-info + .project-info{margin-top:1.25rem}
+.project-info h2:first-child{margin-top:0}
+.project-info summary{cursor:pointer;color:#f2cb83}
+.project-info details[open] summary{margin-bottom:1rem}
+.project-info li{margin-bottom:.65rem}
 .project-info{max-width:72ch;overflow-wrap:anywhere}
 .project-info h2{font-size:1.35rem;margin:1.5rem 0 .35rem}
 .project-info p{margin:.4rem 0 1rem}

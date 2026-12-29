@@ -42,8 +42,12 @@ try {
         }
         sql('UPDATE dbo.customer_accounts SET google_subject = ? WHERE id = ? AND (google_subject IS NULL OR google_subject = ?)',
             [$googleSub,$linkId,$googleSub]);
+        record_reader_event($linkId, 'google_linked');
         message('Google sign-in linked successfully.');
         redirect_to('account.php');
+    }
+    if (privacy_window($_SESSION['privacy_pending'] ?? null, (int)($_SESSION['privacy_pending']['id'] ?? 0), time()) && (int)($linked['id'] ?? 0) !== $_SESSION['privacy_pending']['id']) {
+        throw new DomainException('Choose the same Google account to continue or sign out to cancel.');
     }
     if ($linked === null) {
         // Never silently attach Google to an existing password account.
@@ -69,8 +73,7 @@ try {
         redirect_to('mfa_verify.php');
     }
     complete_customer_login($id);
-    message('Signed in using Google.');
-    redirect_to('account.php');
+    redirect_to(reader_destination());
 } catch (Throwable $e) {
     security_event('google_sign_in_failed');
     message($e instanceof DomainException ? $e->getMessage() : 'Google login failed. Confirm your OAuth settings and retry.');

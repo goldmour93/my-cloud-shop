@@ -51,8 +51,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
         } else {
             complete_customer_login((int) $user['id']);
             $_SESSION['reader_login_attempts'] = 0;
-            message('Welcome back.');
-            redirect_to('account.php');
+            redirect_to(reader_destination());
         }
     } catch (Throwable $e) {
         error_log('Customer login error: ' . $e->getMessage());
@@ -77,6 +76,12 @@ page_header('Reader sign in');
       <p><a class="btn secondary" href="oauth_google.php">Continue with Google</a></p>
     <?php else: ?>
       <p class="muted">Google sign-in can be enabled by the administrator using Google OAuth settings in Azure.</p>
+    <?php endif; ?>
+    <?php if (isset($_SESSION['privacy_pending'])): ?>
+      <form action="logout.php" method="post">
+        <input type="hidden" name="csrf" value="<?= h(csrf_token()) ?>">
+        <button type="submit" class="secondary">Cancel privacy request and sign out</button>
+      </form>
     <?php endif; ?>
     <p>New reader? <a href="register.php">Create an account</a>.</p>
 </section>

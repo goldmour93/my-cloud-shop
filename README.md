@@ -2,6 +2,11 @@
 
 PHP and Azure SQL bookstore deployed to **Azure App Service** using GitHub Actions. This is a **university coursework demonstration, not a real retailer**. The eight book titles, authors and ISBNs refer to **real published editions**; GBP prices, quantities, availability and checkout are **fictional simulations**. **No payment is collected.**
 
+## Reader privacy
+Before deployment, run [migration 06](db/06_customer_privacy.sql) after 03 and 05.
+Follow the [privacy rollout and two-reader test](docs/READER_PRIVACY.md).
+Readers can access the privacy centre from My account. Test deletion only on disposable readers.
+
 ## NEW: Customer login, MFA, Google OAuth, wishlist, virtual payments and order tracking
 
 **Mandatory Azure SQL migration BEFORE merging/deploying this feature:**
@@ -128,7 +133,7 @@ A previous public commit reportedly exposed an Azure SQL credential. **Rotate/re
 7. Call `/api/books.php` and confirm JSON contains only published active products, no credentials or customer data.
 8. Test the existing Python Azure Function read-only recommendations API; then run the additional customer-feature checks in `docs/CUSTOMER_FEATURES_SETUP.md`.
 
-**Limitations:** No real payments, fulfilment provider or real retailer inventory. Google OAuth needs external provider credentials before it works. MFA requires a separate Azure encryption key and lacks recovery-code self-service. Legacy guest orders are not automatically linked to accounts. Verification, GDPR rights workflows, production identity assurance and scale-out sessions still require more work before a real e-commerce launch.
+**Limitations:** No real payments, fulfilment provider or real retailer inventory. Google OAuth needs external provider credentials before it works. MFA requires a separate Azure encryption key and offers recovery codes for administrators only. Legacy guest orders are not automatically linked to accounts. Verification, GDPR rights workflows, production identity assurance and scale-out sessions still require more work before a real e-commerce launch.
 
 ## Code checks
 
