@@ -2,6 +2,11 @@
 declare(strict_types=1);
 require_once __DIR__ . '/includes/auth.php';
 $user = require_customer();
+try {
+    $isAdmin = (bool)rows(sql('SELECT customer_id FROM dbo.shop_administrators WHERE customer_id=?', [(int)$user['id']]));
+} catch (Throwable $e) {
+    unavailable($e);
+}
 if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
     require_post_csrf();
     $action = (string) ($_POST['action'] ?? '');
@@ -33,6 +38,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
             security_event('mfa_enabled');
             message('Authenticator MFA enabled. Future sign-ins will require a code.');
         } elseif ($action === 'disable_mfa') {
+            if ($isAdmin) throw new DomainException('Administrators must keep MFA enabled.');
             if (!(bool) $user['mfa_enabled']) {
                 throw new DomainException('MFA is not enabled.');
             }
@@ -45,9 +51,12 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
             if ($counter === null || ($user['mfa_last_counter'] !== null && $counter <= (int) $user['mfa_last_counter'])) {
                 throw new DomainException('The authenticator code is invalid or already used.');
             }
-            sql('UPDATE dbo.customer_accounts SET mfa_enabled = 0, mfa_secret = NULL, mfa_last_counter = NULL
-                 WHERE id = ? AND mfa_enabled = 1 AND (mfa_last_counter IS NULL OR mfa_last_counter < ?)',
+            $disabled = sql('UPDATE dbo.customer_accounts SET mfa_enabled = 0, mfa_secret = NULL, mfa_last_counter = NULL
+                 WHERE id = ? AND mfa_enabled = 1
+                 AND NOT EXISTS (SELECT 1 FROM dbo.shop_administrators WHERE customer_id=customer_accounts.id)
+                 AND (mfa_last_counter IS NULL OR mfa_last_counter < ?)',
                 [(int) $user['id'], $counter]);
+            if (sqlsrv_rows_affected($disabled) !== 1) throw new DomainException('MFA was not disabled.');
             security_event('mfa_disabled');
             message('Authenticator MFA disabled. You can set it up again later.');
         } else {
@@ -83,7 +92,9 @@ page_header('My reader account');
 </section>
 <section class="panel form-width">
     <h2>Authenticator multi-factor authentication</h2>
-    <?php if ((bool) $user['mfa_enabled']): ?>
+    <?php if ($isAdmin && (bool)$user['mfa_enabled']): ?>
+        <p>Administrator · MFA is required. <a href="admin.php">Open inventory</a> · <a href="admin_recovery.php">Recovery codes</a></p>
+    <?php elseif ((bool) $user['mfa_enabled']): ?>
         <p class="available">MFA is enabled. Future sign-ins require a six-digit authenticator code.</p>
         <form method="post">
           <input type="hidden" name="csrf" value="<?= h(csrf_token()) ?>">
