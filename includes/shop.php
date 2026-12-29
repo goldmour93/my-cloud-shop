@@ -13,6 +13,21 @@ if (session_status() !== PHP_SESSION_ACTIVE) {
     session_start();
 }
 
+function admin_expired(array $proof, int $now): bool
+{
+    $last = (int)($proof['last'] ?? 0);
+    return $last <= 0 || $now < $last || $now - $last >= 900;
+}
+
+// Background tracking polls must not keep an unattended administrator signed in.
+unset($_SESSION['shop_admin']);
+if (isset($_SESSION['admin_proof']) && admin_expired($_SESSION['admin_proof'], time())) {
+    $_SESSION = [];
+    session_regenerate_id(true);
+    security_event('admin_idle_timeout');
+    message('Administrator session expired. Please sign in again.');
+}
+
 function shop_security_headers(): array
 {
     // Open Library redirects ISBN thumbnails through archive.org before reaching its image subdomains.
