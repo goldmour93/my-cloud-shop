@@ -36,13 +36,16 @@ foreach (["default-src 'none'", "script-src 'self'", "form-action 'self'", "fram
 assert_same(false, str_contains($headers, 'unsafe-inline'), 'no inline code exception');
 
 // Render public pages without a database or access to any live accounts.
-$_SERVER['REQUEST_METHOD'] = 'GET';
 foreach (['index.php' => 'assets/recommendations.js', 'login.php' => 'Starbound Books test password',
           'register.php' => 'example.com', 'admin.php' => 'dedicated inventory password',
           'about.php' => 'DAT6007', 'privacy.php' => 'Retention and requests'] as $page => $expected) {
-    ob_start();
-    require __DIR__ . '/../' . $page;
-    $html = ob_get_clean();
+    // Isolate entry points that exit after rendering (e.g. the admin login).
+    $entry = var_export(__DIR__ . '/../' . $page, true);
+    $code = '$_SERVER["REQUEST_METHOD"]="GET"; require ' . $entry . ';';
+    $lines = [];
+    exec(escapeshellarg(PHP_BINARY) . ' -r ' . escapeshellarg($code), $lines, $status);
+    assert_same(0, $status, $page . ' exits successfully');
+    $html = implode("\n", $lines);
     foreach ([$expected, 'University coursework demo', 'href="privacy.php"', 'href="about.php"'] as $needle) {
         assert_same(true, str_contains($html, $needle), $page . ' renders ' . $needle);
     }
