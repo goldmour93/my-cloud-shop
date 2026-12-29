@@ -47,17 +47,22 @@ foreach (['catalog.php', 'wishlist.php'] as $page) {
 
 // Render public pages without a database or access to any live accounts.
 foreach (['index.php' => 'assets/recommendations.js', 'login.php' => 'Starbound Books test password',
-          'register.php' => 'example.com', 'admin.php' => 'href="login.php"',
+          'register.php' => 'example.com', 'admin.php' => null, 'admin_orders.php' => null,
+          'admin_audit.php' => null, 'admin_recovery.php' => null,
           'about.php' => 'DAT6007', 'privacy.php' => 'Retention and requests'] as $page => $expected) {
     // Isolate entry points that exit after rendering (e.g. the admin login).
     $entry = var_export(__DIR__ . '/../' . $page, true);
-    $code = '$_SERVER["REQUEST_METHOD"]="GET"; require ' . $entry . ';';
+    $code = '$_SERVER["REQUEST_METHOD"]="GET"; ';
+    if ($expected === null) {
+        $code .= 'register_shutdown_function(function(){ echo "status=" . http_response_code(); }); ';
+    }
+    $code .= 'require ' . $entry . ';';
     $lines = [];
     exec(escapeshellarg(PHP_BINARY) . ' -r ' . escapeshellarg($code), $lines, $status);
     assert_same(0, $status, $page . ' exits successfully');
     $html = implode("\n", $lines);
-    if ($page === 'admin.php') {
-        assert_same('', $html, 'guest redirected before inventory renders');
+    if ($expected === null) {
+        assert_same('status=303', $html, $page . ' redirects guests without disclosing data');
         continue;
     }
     foreach ([$expected, 'University coursework demo', 'href="privacy.php"', 'href="about.php"'] as $needle) {
