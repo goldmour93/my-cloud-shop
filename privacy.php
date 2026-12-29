@@ -11,7 +11,7 @@ page_header('Privacy notice');
   <h2>Orders and activity</h2>
   <p>We store basket items, favourites, order history, delivery details, simulated payment attempts and tracking updates. The shop administrator can view order details. Never enter real addresses or financial information.</p>
   <h2>External services and logs</h2>
-  <p>Your browser requests fonts from Google and covers from Open Library, which may redirect image requests to Internet Archive servers. These providers receive connection information such as your IP address. Azure hosts the application and may record request information. The app logs security events such as rejected sign-ins to help investigate misuse.</p>
+  <p>Your browser requests fonts from Google and covers from Open Library, which may redirect image requests to Internet Archive servers. These providers receive connection information such as your IP address. Azure hosts the application and may record request information. The app logs security events such as rejected sign-ins to help investigate misuse. The administrator audit log records account IDs, actions, target IDs and timestamps. Administrator recovery codes are stored as one-way digests.</p>
   <h2>Retention and requests</h2>
   <p>Signing out does not delete database records. The demo has no automatic deletion schedule. To ask about access, correction or removal, contact the student who shared this project via the course channel. Never send passwords or verification codes.</p>
 </article>

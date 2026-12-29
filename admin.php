@@ -1,48 +1,10 @@
 <?php
 declare(strict_types=1);
-require_once __DIR__ . '/includes/shop.php';
-
-$authenticated = ($_SESSION['shop_admin'] ?? false) === true;
+require_once __DIR__ . '/includes/administrator.php';
+$actor = require_admin();
 if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
     require_post_csrf();
     $action = (string) ($_POST['action'] ?? '');
-    if ($action === 'login') {
-        $hash = getenv('ADMIN_PASSWORD_HASH');
-        $start = (int) ($_SESSION['admin_login_window'] ?? 0);
-        if (time() - $start > 900) {
-            $_SESSION['admin_login_window'] = time();
-            $_SESSION['admin_login_count'] = 0;
-        }
-        $attempts = (int) ($_SESSION['admin_login_count'] ?? 0);
-        if ($attempts >= 5) {
-            security_event('admin_throttled');
-            message('Too many login attempts. Try again in 15 minutes.');
-        } elseif (is_string($hash) && $hash !== ''
-            && password_verify((string) ($_POST['password'] ?? ''), $hash)) {
-            session_regenerate_id(true);
-            $_SESSION['shop_admin'] = true;
-            $_SESSION['admin_login_count'] = 0;
-            security_event('admin_signed_in');
-            message('Administrator signed in.');
-        } else {
-            $_SESSION['admin_login_count'] = $attempts + 1;
-            security_event('admin_rejected');
-            message('Incorrect admin password or admin access not configured.');
-        }
-        redirect_to('admin.php');
-    }
-
-    if (!$authenticated) {
-        http_response_code(403);
-        exit('Administrator login required.');
-    }
-    if ($action === 'logout') {
-        security_event('admin_signed_out');
-        unset($_SESSION['shop_admin']);
-        session_regenerate_id(true);
-        message('Signed out.');
-        redirect_to('admin.php');
-    }
     if ($action !== 'save_product') {
         http_response_code(400);
         exit('Unknown action.');
@@ -78,11 +40,16 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
         redirect_to('admin.php');
     }
 
+    $started = false;
     try {
+        if (!sqlsrv_begin_transaction(db())) throw new RuntimeException('Cannot start inventory change.');
+        $started = true;
         if ($productId === 'new') {
-            sql('INSERT INTO dbo.products (sku, name, author, genre, book_format, description, price, stock, cover_url, is_active)
-                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
-                 [$sku, $name, $author, $genre, $bookFormat, $description, decimal($price), $stock, $coverUrl, $active]);
+            $created = rows(sql('INSERT INTO dbo.products (sku, name, author, genre, book_format, description, price, stock, cover_url, is_active)
+                 OUTPUT INSERTED.id VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+                 [$sku, $name, $author, $genre, $bookFormat, $description, decimal($price), $stock, $coverUrl, $active]));
+            if (!isset($created[0]['id'])) throw new RuntimeException('Missing product ID.');
+            $id = (int)$created[0]['id'];
         } else {
             $id = filter_var($productId, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
             if ($id === false) {
@@ -98,37 +65,21 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
                 throw new DomainException('Book not found.');
             }
         }
+        audit_admin($actor, $productId === 'new' ? 'book_created' : 'book_updated', $id);
+        if (!sqlsrv_commit(db())) throw new RuntimeException('Cannot save inventory change.');
+        $started = false;
         message('Book saved.');
     } catch (DomainException $e) {
+        if ($started) sqlsrv_rollback(db());
         message($e->getMessage());
     } catch (Throwable $e) {
-        error_log('MyShop admin product update: ' . $e->getMessage());
+        if ($started) sqlsrv_rollback(db());
+        security_event('admin_product_write_failed');
         message('Could not save the book. Ensure the SKU is unique and Azure SQL is available.');
     }
     redirect_to('admin.php');
 }
 
-if (!$authenticated):
-    page_header('Book inventory');
-?>
-<div class="panel form-width">
-    <h2>Administrator login</h2>
-    <p>For the Starbound Books demo administrator only. Use the dedicated inventory password here. Readers can <a href="catalog.php">browse without signing in</a>.</p>
-    <?php if (!getenv('ADMIN_PASSWORD_HASH')): ?>
-    <p class="error">Admin access is not configured. Set ADMIN_PASSWORD_HASH in Azure App Service settings. See README.md.</p>
-    <?php endif; ?>
-    <form method="post">
-        <input type="hidden" name="csrf" value="<?= h(csrf_token()) ?>">
-        <input type="hidden" name="action" value="login">
-        <label for="password">Administrator password</label>
-        <input id="password" type="password" name="password" required autocomplete="current-password">
-        <button type="submit">Sign in</button>
-    </form>
-</div>
-<?php
-    page_footer();
-    exit;
-endif;
 try {
     $products = rows(sql('SELECT TOP (200) id, sku, name, author, genre, book_format, description, price, stock, cover_url, is_active FROM dbo.products ORDER BY id DESC'));
 } catch (Throwable $e) {
@@ -136,7 +87,9 @@ try {
 }
 page_header('Book inventory');
 ?>
-<form method="post" class="row">
+<p class="row"><a href="admin_audit.php">Activity log</a> · <a href="admin_recovery.php">Recovery codes</a></p>
+<p class="muted">Your session ends after 15 minutes without an admin request.</p>
+<form action="logout.php" method="post" class="row">
     <input type="hidden" name="csrf" value="<?= h(csrf_token()) ?>">
     <input type="hidden" name="action" value="logout">
     <button class="secondary" type="submit">Sign out</button>

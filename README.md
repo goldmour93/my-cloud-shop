@@ -17,8 +17,9 @@ configuration, tests, and GDPR limitations:**
 
 New customer URLs: `/register.php`, `/login.php`, `/account.php`,
 `/mfa_verify.php`, `/wishlist.php`, `/orders.php`, and `/checkout.php`.
-The existing `/admin.php` remains a separate administrator sign-in; new
-`/admin_orders.php` provides administrator-only simulated delivery updates.
+**Before deployment**, follow [administrator setup](docs/ADMIN_SETUP.md) and run
+[05_admin_security.sql](db/05_admin_security.sql) after migration 03.
+Inventory, deliveries, audit logs and recovery codes use individual accounts with mandatory MFA.
 
 **Virtual payments never handle real cards or money.** Three mock methods
 (card, wallet, bank transfer) and explicit approved/declined outcomes are
@@ -80,7 +81,7 @@ Expected result: **eight active ISBN listings**, four science fiction and four f
 - Responsive homepage and image-led science-fiction/fantasy catalogue
 - Search by book title, author or ISBN; filter by genre; sort by title, price or date added
 - Open Library ISBN edition links and fallback artwork for unavailable covers
-- Password-protected book administrator: edit/add books, covers (trusted Open Library URLs only), prices, descriptions and stock
+- Role- and MFA-protected book administrator: edit/add books, covers (trusted Open Library URLs only), prices, descriptions and stock
 - Azure SQL shopping basket with quantity validation
 - Transactional order checkout with conditional stock decrements and order-item snapshots
 - Account-linked order history and admin-driven delivery tracking for new checkout orders; legacy guest orders preserved in SQL
@@ -111,13 +112,8 @@ Azure App Service application settings (Configuration / Environment variables):
 | `DB_PASSWORD` | Azure SQL password; never commit it |
 | `DB_SERVER` | Optional, defaults to `tcp:callum-sql-italy.database.windows.net,1433` |
 | `DB_NAME` | Optional, defaults to `callumitaly` |
-| `ADMIN_PASSWORD_HASH` | Output of PHP `password_hash` using a strong admin password |
 
-The App Service must support PHP and Microsoft's `sqlsrv` extension and have network access to SQL. Example local PHP command to generate an admin password hash:
-
-```bash
-php -r 'echo password_hash(readline("Admin password: "), PASSWORD_DEFAULT), PHP_EOL;'
-```
+The App Service must support PHP and Microsoft's `sqlsrv` extension and have network access to SQL.
 
 A previous public commit reportedly exposed an Azure SQL credential. **Rotate/revoke it if it was ever valid**; changing README or deleting the file does not remove secrets from Git history.
 
@@ -128,7 +124,7 @@ A previous public commit reportedly exposed an Azure SQL credential. **Rotate/re
 3. Add books to the basket and update quantities.
 4. Complete checkout using **fake** name, email and shipping address, check that a saved order appears and SQL stock falls.
 5. Verify that ordering more books than exist cannot oversell stock.
-6. Configure a strong admin password hash and edit a book's price/stock, then confirm changes appear on the site.
+6. Sign in as an approved administrator with MFA and edit a book's price/stock, then confirm changes appear on the site.
 7. Call `/api/books.php` and confirm JSON contains only published active products, no credentials or customer data.
 8. Test the existing Python Azure Function read-only recommendations API; then run the additional customer-feature checks in `docs/CUSTOMER_FEATURES_SETUP.md`.
 

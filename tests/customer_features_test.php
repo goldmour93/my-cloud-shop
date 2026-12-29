@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
-require_once __DIR__ . '/../includes/auth.php';
+if (PHP_SAPI !== 'cli') exit;
+require_once __DIR__ . '/../includes/administrator.php';
 function check_auth(bool $ok, string $what): void {
     if (!$ok) throw new RuntimeException('Auth test failed: ' . $what);
 }
@@ -27,4 +28,19 @@ check_auth(!str_contains($sealed, $secret), 'TOTP secret not stored as plaintext
 check_auth(totp_decrypt($sealed) === $secret, 'AES-256-GCM TOTP roundtrip');
 check_auth(totp_decrypt('bad') === null, 'reject invalid ciphertext');
 putenv('MFA_ENCRYPTION_KEY');
+$proof = ['id'=>4,'grant'=>'current','seed'=>hash('sha256','test-ciphertext'),'last'=>1000];
+$grant = ['customer_id'=>4,'grant_id'=>'current','mfa_secret'=>'test-ciphertext'];
+check_auth(valid_admin_proof($proof,$grant,4,1899), 'valid individual admin');
+check_auth(!valid_admin_proof([], $grant,4,1001), 'role alone cannot skip MFA');
+check_auth(!valid_admin_proof($proof,null,4,1001), 'revocation');
+check_auth(!valid_admin_proof($proof,$grant,5,1001), 'different account');
+check_auth(!valid_admin_proof($proof,$grant,4,1900), '15 minute timeout');
+check_auth(!valid_admin_proof($proof,array_replace($grant,['grant_id'=>'regranted']),4,1001), 'stale grant');
+check_auth(!valid_admin_proof($proof,array_replace($grant,['mfa_secret'=>'replacement']),4,1001), 'recovered account');
+$codes = fresh_recovery_codes();
+check_auth(count(array_unique($codes)) === 8, 'eight unique codes');
+foreach ($codes as $code) check_auth(preg_match('/^[0-9a-f]{32}$/D',$code)===1, 'recovery format');
+$_SESSION['admin_proof'] = $proof;
+logout_customer();
+check_auth(!isset($_SESSION['admin_proof']), 'logout clears elevation');
 echo "CloudCart account/payment/MFA helper tests: OK\n";

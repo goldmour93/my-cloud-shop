@@ -5,6 +5,8 @@
 > saved wishlists, account-owned order tracking, and **virtual** payments.
 > **Existing books, stock, old orders, shopusers and Python recommendations stay intact.**
 
+**Also required after step 1 and before deployment:** [individual administrator setup](ADMIN_SETUP.md).
+
 ## DEPLOY IN THIS ORDER (do not skip SQL)
 
 **0. Back up data first.** Azure Portal → SQL database `callumitaly`. If you have
@@ -47,7 +49,7 @@ Copy the generated value directly into Azure's App setting, click Apply/Save.
 or delete it without planning migration of stored MFA seeds: replacing
 the key will make previously enabled authenticators unusable.
 This key is only for AES-256-GCM-encrypted TOTP seeds; it is separate from
-`ADMIN_PASSWORD_HASH` and the Azure SQL password. Users can sign in even
+the Azure SQL password. Users can sign in even
 without the key but cannot enrol MFA, so configure it before MFA testing.
 
 **3. OAuth / Google sign-in is OPTIONAL until credentials are configured.**
@@ -118,8 +120,7 @@ https://firstwebpage-cs-gbgsh8dzdjg4d0aw.italynorth-01.azurewebsites.net/
   placed, the basket remains, stock must **not** be decremented. Check
   SQL `payment_attempts` for a declined record (contains no card data).
 - **Order tracking:** Sign in, visit `orders.php`, open the order's
-  timeline. Separately sign in to existing `admin.php` using
-  `ADMIN_PASSWORD_HASH`; open `admin_orders.php` and change placed →
+  timeline. Sign in with an authorised account and MFA, then open `admin_orders.php` and change placed →
   processing → dispatched → delivered. Refresh the reader's order page and
   show the timestamped timeline. Attempt to access someone else's order:
   it must display Not found. The administrator can cancel early orders;
@@ -156,10 +157,7 @@ https://firstwebpage-cs-gbgsh8dzdjg4d0aw.italynorth-01.azurewebsites.net/
 **Known limitations before any production launch:**
 - Password registration doesn't verify mailbox ownership; add an email
   verification flow before production.
-- No recovery codes or authenticated MFA-reset workflow: losing a TOTP
-  device requires a verified manual administrator process.
-- Admin login uses a single shared environment-configured secret and does
-  not have MFA/OAuth; secure the admin panel separately for production.
+- Administrator recovery codes rotate the authenticator after primary login. Ordinary readers still need a verified manual device recovery procedure.
 - OAuth depends on registering, testing and maintaining an external provider.
 - PHP's default filesystem session handler isn't suitable for multi-instance
   scale-out; use a shared session store if scaling PHP App Service.

@@ -1,10 +1,7 @@
 <?php
 declare(strict_types=1);
-require_once __DIR__ . '/includes/auth.php';
-if (($_SESSION['shop_admin'] ?? false) !== true) {
-    message('Administrator login required.');
-    redirect_to('admin.php');
-}
+require_once __DIR__ . '/includes/administrator.php';
+$actor = require_admin();
 if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
     require_post_csrf();
     $id = filter_var($_POST['order_id'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
@@ -29,6 +26,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
         if ($changed !== 1) throw new DomainException('Order changed; refresh and try again.');
         sql('INSERT INTO dbo.order_status_events(order_id,status,note) VALUES(?,?,?)',
             [$id,$next,$note !== '' ? $note : 'Updated by book administrator']);
+        audit_admin($actor, 'order_' . $next, (int)$id);
         if (!sqlsrv_commit(db())) throw new RuntimeException('Could not save delivery status.');
         $started = false;
         message('Order tracking status updated.');
