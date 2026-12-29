@@ -68,7 +68,7 @@ page_header('Explore the shelves');
         <?php if ($cover !== ''): ?>
           <img class="book-cover-image" src="<?= h($cover) ?>"
                alt="Cover of <?= h($book['name']) ?> by <?= h($book['author']) ?>"
-               loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">
+               loading="lazy" referrerpolicy="no-referrer">
         <?php endif; ?>
         <div class="cover-top"><span><?= h($book['genre']) ?></span><span aria-hidden="true">✦</span></div>
         <div class="cover-ornament" aria-hidden="true"><?= $isFantasy ? '❖' : '✧' ?></div>
@@ -110,4 +110,5 @@ page_header('Explore the shelves');
 <?php endforeach; ?>
 </div>
 <?php if (!$books): ?><div class="empty-state"><h2>No books found</h2><p>Try another title, author or genre.</p><a class="btn" href="catalog.php">View all books</a></div><?php endif; ?>
+<script defer src="assets/cover-fallback.js"></script>
 <?php page_footer(); ?>
