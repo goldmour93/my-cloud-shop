@@ -2,8 +2,7 @@
 declare(strict_types=1);
 require_once __DIR__ . '/shop.php';
 
-/* Customer identity is separate from the existing book-administrator password.
- * Accounts created via Google OIDC can have a NULL password_hash.
+/* Accounts created via Google OIDC can have a NULL password_hash.
  */
 function normalize_email(string $email): string
 {
@@ -41,6 +40,8 @@ function require_customer(): array
 
 function complete_customer_login(int $id): void
 {
+    unset($_SESSION['admin_proof'], $_SESSION['google_oauth'], $_SESSION['csrf_token'],
+          $_SESSION['mfa_setup_secret'], $_SESSION['mfa_setup_at'], $_SESSION['replacement_seed']);
     $oldKey = cart_key();
     session_regenerate_id(true);
     $_SESSION['customer_id'] = $id;
@@ -58,9 +59,8 @@ function complete_customer_login(int $id): void
 
 function logout_customer(): void
 {
-    unset($_SESSION['customer_id'], $_SESSION['customer_authenticated'],
-          $_SESSION['pending_customer_id'], $_SESSION['pending_customer_at'],
-          $_SESSION['mfa_setup_secret'], $_SESSION['mfa_setup_at']);
+    if (isset($_SESSION['admin_proof'])) security_event('admin_signed_out');
+    $_SESSION = [];
     session_regenerate_id(true);
 }
 
