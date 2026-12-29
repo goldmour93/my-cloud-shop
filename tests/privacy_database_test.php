@@ -3,6 +3,7 @@ declare(strict_types=1);
 // CLI-only in-memory fixture. Never connect these destructive tests to Azure.
 if (PHP_SAPI !== 'cli' || !function_exists('privacy_check')) exit;
 if (function_exists('sqlsrv_connect') || !extension_loaded('pdo_sqlite')) {
+    if (getenv("PRIVACY_FIXTURE_REQUIRED")) throw new RuntimeException("Privacy tests require pdo_sqlite without sqlsrv.");
     echo "Privacy fixture skipped: use PHP with pdo_sqlite and without sqlsrv.\n";
     return;
 } else {
