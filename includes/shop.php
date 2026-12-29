@@ -15,9 +15,9 @@ if (session_status() !== PHP_SESSION_ACTIVE) {
 
 function shop_security_headers(): array
 {
-    // Open Library redirects ISBN thumbnails to changing Internet Archive image servers.
+    // Open Library redirects ISBN thumbnails through archive.org before reaching its image subdomains.
     return [
-        "Content-Security-Policy: default-src 'none'; base-uri 'none'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self'; connect-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' https://covers.openlibrary.org https://*.archive.org",
+        "Content-Security-Policy: default-src 'none'; base-uri 'none'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self'; connect-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' https://covers.openlibrary.org https://archive.org https://*.archive.org",
         'X-Content-Type-Options: nosniff',
         'X-Frame-Options: DENY',
         'Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()',
