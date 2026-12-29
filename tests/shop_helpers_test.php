@@ -35,6 +35,16 @@ foreach (["default-src 'none'", "script-src 'self'", "form-action 'self'", "fram
 }
 assert_same(false, str_contains($headers, 'unsafe-inline'), 'no inline code exception');
 
+// Only the browser may follow Archive redirects. SQL still needs an Open Library ISBN.
+assert_same('', open_library_cover('https://ia601601.us.archive.org/cover.jpg'), 'reject direct archive URL');
+assert_same(1, preg_match("~img-src 'self' https://covers\\.openlibrary\\.org https://\\*\\.archive\\.org$~m", $headers), 'cover redirect policy');
+assert_same(1, substr_count($headers, 'archive.org'), 'archive access only for images');
+foreach (['catalog.php', 'wishlist.php'] as $page) {
+    $source = file_get_contents(__DIR__ . '/../' . $page);
+    assert_same(true, str_contains($source, 'assets/cover-fallback.js'), 'external fallback on ' . $page);
+    assert_same(false, str_contains($source, 'onerror='), 'no blocked inline handler on ' . $page);
+}
+
 // Render public pages without a database or access to any live accounts.
 foreach (['index.php' => 'assets/recommendations.js', 'login.php' => 'Starbound Books test password',
           'register.php' => 'example.com', 'admin.php' => 'dedicated inventory password',

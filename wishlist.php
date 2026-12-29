@@ -53,9 +53,12 @@ page_header('My favourite books');
 <?php foreach ($books as $book): ?>
 <article class="panel wishlist-card">
     <?php $cover = open_library_cover($book['cover_url'] ?? null); ?>
-    <?php if ($cover !== ''): ?>
+    <div class="wishlist-art">
+      <span aria-hidden="true">✦</span>
+      <?php if ($cover !== ''): ?>
       <img class="wishlist-cover" src="<?= h($cover) ?>" alt="Cover of <?= h($book['name']) ?>" loading="lazy">
-    <?php endif; ?>
+      <?php endif; ?>
+    </div>
     <h2><?= h($book['name']) ?></h2>
     <p>by <?= h($book['author']) ?> · <?= h($book['genre']) ?></p>
     <p><?= h(pounds(price_cents((string) $book['price']) ?? 0)) ?>
@@ -72,4 +75,5 @@ page_header('My favourite books');
 <?php endforeach; ?>
 </div>
 <?php endif; ?>
+<script defer src="assets/cover-fallback.js"></script>
 <?php page_footer(); ?>
