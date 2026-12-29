@@ -53,6 +53,7 @@ function complete_customer_login(int $id): void
         sql('UPDATE dbo.cart_items SET session_key = ? WHERE session_key = ?', [$newKey, $oldKey]);
     }
     sql('UPDATE dbo.customer_accounts SET login_failures = 0, locked_until = NULL WHERE id = ?', [$id]);
+    security_event('reader_signed_in');
 }
 
 function logout_customer(): void

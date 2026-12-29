@@ -30,6 +30,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
                  WHERE id = ? AND mfa_enabled = 0',
                 [totp_encrypt($secret), $counter, (int) $user['id']]);
             unset($_SESSION['mfa_setup_secret'], $_SESSION['mfa_setup_at']);
+            security_event('mfa_enabled');
             message('Authenticator MFA enabled. Future sign-ins will require a code.');
         } elseif ($action === 'disable_mfa') {
             if (!(bool) $user['mfa_enabled']) {
@@ -47,6 +48,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
             sql('UPDATE dbo.customer_accounts SET mfa_enabled = 0, mfa_secret = NULL, mfa_last_counter = NULL
                  WHERE id = ? AND mfa_enabled = 1 AND (mfa_last_counter IS NULL OR mfa_last_counter < ?)',
                 [(int) $user['id'], $counter]);
+            security_event('mfa_disabled');
             message('Authenticator MFA disabled. You can set it up again later.');
         } else {
             throw new DomainException('Invalid account action.');
@@ -110,7 +112,7 @@ page_header('My reader account');
         <label for="setup_secret">Secret key (keep private; shown only during setup)</label>
         <input id="setup_secret" readonly value="<?= h($setup) ?>">
         <details><summary>Authenticator URI for manual import</summary>
-            <p class="muted" style="overflow-wrap:anywhere"><?= h($uri) ?></p>
+            <p class="muted setup-uri"><?= h($uri) ?></p>
         </details>
         <form method="post">
           <input type="hidden" name="csrf" value="<?= h(csrf_token()) ?>">

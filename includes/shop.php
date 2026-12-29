@@ -13,6 +13,30 @@ if (session_status() !== PHP_SESSION_ACTIVE) {
     session_start();
 }
 
+function shop_security_headers(): array
+{
+    return [
+        "Content-Security-Policy: default-src 'none'; base-uri 'none'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self'; connect-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' https://covers.openlibrary.org",
+        'X-Content-Type-Options: nosniff',
+        'X-Frame-Options: DENY',
+        'Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()',
+        'Referrer-Policy: no-referrer',
+        'Cache-Control: private, no-store',
+    ];
+}
+
+if (PHP_SAPI !== 'cli') {
+    foreach (shop_security_headers() as $securityHeader) {
+        header($securityHeader);
+    }
+}
+
+// Only pass constant event names. Never include form data, tokens or identifiers.
+function security_event(string $event): void
+{
+    error_log('Starbound security ' . json_encode(['event' => $event, 'utc' => gmdate('c')]));
+}
+
 function h(mixed $value): string
 {
     return htmlspecialchars((string) $value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
@@ -132,6 +156,7 @@ function require_post_csrf(): void
 {
     if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST'
         || !hash_equals(csrf_token(), (string) ($_POST['csrf'] ?? ''))) {
+        security_event('csrf_rejected');
         http_response_code(403);
         exit('Invalid or expired form token.');
     }
@@ -159,7 +184,7 @@ function page_header(string $title): void
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>$safeTitle · Starbound Books</title>
-<link rel="stylesheet" href="assets/shop.css">
+<link rel="stylesheet" href="assets/shop.css?v=2">
 <link rel="stylesheet" href="assets/recommendations.css">
 </head>
 <body>
@@ -167,6 +192,11 @@ function page_header(string $title): void
 <a class="brand" href="index.php">Starbound Books</a>
 <nav aria-label="Main navigation"><a href="catalog.php">All books</a><a href="catalog.php?genre=Science+Fiction">Sci-fi</a><a href="catalog.php?genre=Fantasy">Fantasy</a><a href="cart.php">Basket</a><a href="wishlist.php">Wishlist</a><a href="orders.php">Orders</a><a href="login.php">Sign in</a><a href="account.php">My account</a><a href="admin.php">Book admin</a></nav>
 </div></header>
+<aside class="demo-strip" aria-label="About this demonstration">
+  <div class="wrap"><span><strong>University coursework demo</strong> · No real purchases or deliveries. Use fictional details.</span>
+    <span><a href="about.php">About the project</a> · <a href="privacy.php">Privacy</a></span>
+  </div>
+</aside>
 <main class="wrap"><h1>$safeTitle</h1>
 HTML;
     if ($notice !== '') {
@@ -176,12 +206,12 @@ HTML;
 
 function page_footer(): void
 {
-    echo '</main><footer class="site-footer"><div class="wrap">Starbound Books · CloudCart coursework demo · Prices/stock simulated · Covers via Open Library · Virtual payments & deliveries only · No real money.</div></footer></body></html>';
+    echo '</main><footer class="site-footer"><div class="wrap">Starbound Books · CloudCart coursework demo · Covers via Open Library · <a href="about.php">About</a> · <a href="privacy.php">Privacy notice</a></div></footer></body></html>';
 }
 
 function unavailable(Throwable $error): never
 {
-    error_log('Starbound Books shop error: ' . $error->getMessage());
+    error_log('Starbound Books shop unavailable: ' . get_class($error));
     http_response_code(503);
     page_header('Shop temporarily unavailable');
     echo '<p>The shop database is not ready. Check the Azure SQL setup and try again.</p>';

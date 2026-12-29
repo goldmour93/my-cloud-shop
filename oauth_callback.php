@@ -72,7 +72,7 @@ try {
     message('Signed in using Google.');
     redirect_to('account.php');
 } catch (Throwable $e) {
-    error_log('Google OAuth sign-in failed: ' . $e->getMessage());
+    security_event('google_sign_in_failed');
     message($e instanceof DomainException ? $e->getMessage() : 'Google login failed. Confirm your OAuth settings and retry.');
     redirect_to('login.php');
 }

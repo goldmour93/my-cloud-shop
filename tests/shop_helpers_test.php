@@ -1,5 +1,9 @@
 <?php
 declare(strict_types=1);
+if (PHP_SAPI !== 'cli') {
+    http_response_code(404);
+    exit;
+}
 require_once __DIR__ . '/../includes/shop.php';
 
 function assert_same(mixed $expected, mixed $actual, string $description): void
@@ -23,4 +27,29 @@ assert_same(csrf_token(), csrf_token(), 'CSRF stable within request');
 assert_same('https://covers.openlibrary.org/b/isbn/9781250318541-M.jpg?default=false', open_library_cover('https://covers.openlibrary.org/b/isbn/9781250318541-M.jpg?default=false'), 'valid Open Library cover');
 assert_same('', open_library_cover('javascript:alert(1)'), 'reject JavaScript cover URL');
 assert_same('', open_library_cover('https://example.com/image.jpg'), 'reject untrusted cover host');
+$headers = implode("\n", shop_security_headers());
+foreach (["default-src 'none'", "script-src 'self'", "form-action 'self'", "frame-ancestors 'none'",
+          "connect-src 'self'", "https://covers.openlibrary.org", "Referrer-Policy: no-referrer",
+          "X-Content-Type-Options: nosniff", "Cache-Control: private, no-store"] as $expected) {
+    assert_same(true, str_contains($headers, $expected), $expected);
+}
+assert_same(false, str_contains($headers, 'unsafe-inline'), 'no inline code exception');
+
+// Render public pages without a database or access to any live accounts.
+foreach (['index.php' => 'assets/recommendations.js', 'login.php' => 'Starbound Books test password',
+          'register.php' => 'example.com', 'admin.php' => 'dedicated inventory password',
+          'about.php' => 'DAT6007', 'privacy.php' => 'Retention and requests'] as $page => $expected) {
+    // Isolate entry points that exit after rendering (e.g. the admin login).
+    $entry = var_export(__DIR__ . '/../' . $page, true);
+    $code = '$_SERVER["REQUEST_METHOD"]="GET"; require ' . $entry . ';';
+    $lines = [];
+    exec(escapeshellarg(PHP_BINARY) . ' -r ' . escapeshellarg($code), $lines, $status);
+    assert_same(0, $status, $page . ' exits successfully');
+    $html = implode("\n", $lines);
+    foreach ([$expected, 'University coursework demo', 'href="privacy.php"', 'href="about.php"'] as $needle) {
+        assert_same(true, str_contains($html, $needle), $page . ' renders ' . $needle);
+    }
+    assert_same(0, preg_match('/<form[^>]+action="https?:/i', $html), 'forms stay local');
+}
+
 echo "Starbound Books helper tests: OK\n";

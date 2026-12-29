@@ -15,15 +15,18 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
         }
         $attempts = (int) ($_SESSION['admin_login_count'] ?? 0);
         if ($attempts >= 5) {
+            security_event('admin_throttled');
             message('Too many login attempts. Try again in 15 minutes.');
         } elseif (is_string($hash) && $hash !== ''
             && password_verify((string) ($_POST['password'] ?? ''), $hash)) {
             session_regenerate_id(true);
             $_SESSION['shop_admin'] = true;
             $_SESSION['admin_login_count'] = 0;
+            security_event('admin_signed_in');
             message('Administrator signed in.');
         } else {
             $_SESSION['admin_login_count'] = $attempts + 1;
+            security_event('admin_rejected');
             message('Incorrect admin password or admin access not configured.');
         }
         redirect_to('admin.php');
@@ -34,6 +37,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
         exit('Administrator login required.');
     }
     if ($action === 'logout') {
+        security_event('admin_signed_out');
         unset($_SESSION['shop_admin']);
         session_regenerate_id(true);
         message('Signed out.');
@@ -109,7 +113,7 @@ if (!$authenticated):
 ?>
 <div class="panel form-width">
     <h2>Administrator login</h2>
-    <p>Book creation, editing and stock changes are restricted to the shop administrator.</p>
+    <p>For the Starbound Books demo administrator only. Use the dedicated inventory password here. Readers can <a href="catalog.php">browse without signing in</a>.</p>
     <?php if (!getenv('ADMIN_PASSWORD_HASH')): ?>
     <p class="error">Admin access is not configured. Set ADMIN_PASSWORD_HASH in Azure App Service settings. See README.md.</p>
     <?php endif; ?>
