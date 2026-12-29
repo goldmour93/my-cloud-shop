@@ -47,7 +47,7 @@ foreach (['catalog.php', 'wishlist.php'] as $page) {
 
 // Render public pages without a database or access to any live accounts.
 foreach (['index.php' => 'assets/recommendations.js', 'login.php' => 'Starbound Books test password',
-          'register.php' => 'example.com', 'admin.php' => 'dedicated inventory password',
+          'register.php' => 'example.com', 'admin.php' => 'href="login.php"',
           'about.php' => 'DAT6007', 'privacy.php' => 'Retention and requests'] as $page => $expected) {
     // Isolate entry points that exit after rendering (e.g. the admin login).
     $entry = var_export(__DIR__ . '/../' . $page, true);
@@ -56,6 +56,10 @@ foreach (['index.php' => 'assets/recommendations.js', 'login.php' => 'Starbound 
     exec(escapeshellarg(PHP_BINARY) . ' -r ' . escapeshellarg($code), $lines, $status);
     assert_same(0, $status, $page . ' exits successfully');
     $html = implode("\n", $lines);
+    if ($page === 'admin.php') {
+        assert_same('', $html, 'guest redirected before inventory renders');
+        continue;
+    }
     foreach ([$expected, 'University coursework demo', 'href="privacy.php"', 'href="about.php"'] as $needle) {
         assert_same(true, str_contains($html, $needle), $page . ' renders ' . $needle);
     }
