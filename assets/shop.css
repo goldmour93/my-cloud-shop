@@ -107,3 +107,12 @@ table{border-collapse:collapse;width:100%;background:#121d37}th,td{padding:.8rem
 .admin-status-form{display:grid;gap:.3rem;min-width:170px}
 .admin-status-form input{width:100%}
 .site-header nav{column-gap:.85rem;row-gap:.4rem}
+
+.demo-strip{background:#121f39;border-bottom:1px solid #30405b;color:#dde5fa;font-size:.9rem}
+.demo-strip .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:.25rem 1rem;padding:.7rem 0}
+.demo-strip strong{color:#f1c681}
+.demo-strip a,.site-footer a{text-decoration:underline;text-underline-offset:.2em}
+.project-info{max-width:72ch;overflow-wrap:anywhere}
+.project-info h2{font-size:1.35rem;margin:1.5rem 0 .35rem}
+.project-info p{margin:.4rem 0 1rem}
+.setup-uri{overflow-wrap:anywhere}
