@@ -1,7 +1,8 @@
 <?php
 declare(strict_types=1);
 if (PHP_SAPI !== 'cli') exit;
-require_once __DIR__ . '/../includes/performance.php';
+define('APP_ROOT', dirname(__DIR__) . '/app');
+require_once APP_ROOT . '/Infrastructure/performance.php';
 
 function db(): bool { return true; }
 function sql(string $query, array $params): array { return [$query, $params]; }

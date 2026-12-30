@@ -1,0 +1,15 @@
+.env
+.env.*
+!.env.example
+local.settings.json
+__pycache__/
+*.py[cod]
+.venv/
+vendor/
+node_modules/
+/dist/
+/run-*.json
+/starbound-reader.json
+*.log
+.DS_Store
+Thumbs.db

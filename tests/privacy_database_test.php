@@ -30,7 +30,8 @@ if (function_exists('sqlsrv_connect') || !extension_loaded('pdo_sqlite')) {
         return $stmt;
     }
 }
-require_once __DIR__ . '/../includes/privacy.php';
+require_once __DIR__ . '/../public/_bootstrap.php';
+require_once APP_ROOT . '/Privacy/reader.php';
 putenv('DB_USER=fixture');
 putenv('DB_PASSWORD=fixture');
 $db = db();
