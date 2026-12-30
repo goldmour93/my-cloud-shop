@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 require_once __DIR__ . '/../includes/shop.php';
+require_once __DIR__ . '/../includes/performance.php';
 
 // Public read-only JSON API to support a future Python Azure Function integration.
 // No customer or administrator data is exposed.
@@ -27,11 +28,11 @@ try {
         $where .= ' AND genre = ?';
         $parameters[] = $genre;
     }
-    $records = rows(sql(
+    $records = catalogue_records(
         'SELECT TOP (100) id, sku, name, author, genre, book_format, description, price, stock, cover_url
          FROM dbo.products ' . $where . ' ORDER BY name ASC',
         $parameters
-    ));
+    );
     $books = array_map(static fn (array $row): array => [
         'id' => (int) $row['id'],
         'sku' => (string) $row['sku'],
