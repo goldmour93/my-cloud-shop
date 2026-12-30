@@ -36,6 +36,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
                 [totp_encrypt($secret), $counter, (int) $user['id']]);
             unset($_SESSION['mfa_setup_secret'], $_SESSION['mfa_setup_at']);
             security_event('mfa_enabled');
+            record_reader_event((int)$user['id'], 'mfa_enabled');
             message('Authenticator MFA enabled. Future sign-ins will require a code.');
         } elseif ($action === 'disable_mfa') {
             if ($isAdmin) throw new DomainException('Administrators must keep MFA enabled.');
@@ -58,6 +59,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
                 [(int) $user['id'], $counter]);
             if (sqlsrv_rows_affected($disabled) !== 1) throw new DomainException('MFA was not disabled.');
             security_event('mfa_disabled');
+            record_reader_event((int)$user['id'], 'mfa_disabled');
             message('Authenticator MFA disabled. You can set it up again later.');
         } else {
             throw new DomainException('Invalid account action.');
@@ -84,7 +86,8 @@ page_header('My reader account');
     <h2>Welcome, <?= h($user['name']) ?></h2>
     <p>Signed in as <?= h($user['email']) ?></p>
     <p class="row"><a class="btn" href="wishlist.php">My wishlist</a>
-        <a class="btn secondary" href="orders.php">My orders</a></p>
+        <a class="btn secondary" href="orders.php">My orders</a>
+        <a class="btn secondary" href="privacy_center.php">Privacy centre</a></p>
     <form action="logout.php" method="post">
         <input type="hidden" name="csrf" value="<?= h(csrf_token()) ?>">
         <button class="secondary" type="submit">Sign out</button>

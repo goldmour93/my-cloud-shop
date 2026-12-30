@@ -13,6 +13,14 @@ page_header('Privacy notice');
   <h2>External services and logs</h2>
   <p>Your browser requests fonts from Google and covers from Open Library, which may redirect image requests to Internet Archive servers. These providers receive connection information such as your IP address. Azure hosts the application and may record request information. The app logs security events such as rejected sign-ins to help investigate misuse. The administrator audit log records account IDs, actions, target IDs and timestamps. Administrator recovery codes are stored as one-way digests.</p>
   <h2>Retention and requests</h2>
-  <p>Signing out does not delete database records. The demo has no automatic deletion schedule. To ask about access, correction or removal, contact the student who shared this project via the course channel. Never send passwords or verification codes.</p>
+  <p>Open <a href="privacy_center.php">Privacy centre</a> to see your account activity, download your data or delete a reader account. Sign in again to confirm sensitive actions. An administrator must arrange a handover before account deletion.</p>
+  <ul>
+    <li>We keep your profile, wishlist, linked order details and simulated payment attempts while your account exists. Signing out does not delete them. There is no automatic account expiry.</li>
+    <li>To help you spot unusual activity we keep up to 20 recent reader events per account, including sign-ins, sign-outs, MFA changes, Google linking and exports. Deleting the account removes this history.</li>
+    <li>Deletion clears your current basket, removes account and payment records and strips names, email addresses, delivery addresses, access links and tracking notes from linked orders. We keep the remaining order items, dates, totals and status changes for demo reporting.</li>
+    <li>Other session baskets, legacy records, redacted orders and administrator audit records have no automatic expiry. The project owner must review and clear them when the coursework ends. They are outside this account export.</li>
+    <li>Azure logs and backups follow separate retention settings. Deleted data may remain in backups until expiry. Restoring a backup requires reapplying deletions before reopening the shop.</li>
+  </ul>
+  <p>For corrections, older records, a wider access request or help with deletion, contact the student who shared this project via the course channel. Never send passwords or verification codes.</p>
 </article>
 <?php page_footer(); ?>

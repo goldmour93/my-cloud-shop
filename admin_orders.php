@@ -15,7 +15,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
     try {
         if (!sqlsrv_begin_transaction(db())) throw new RuntimeException('Could not start status change.');
         $started = true;
-        $rows = rows(sql('SELECT status FROM dbo.orders WITH (UPDLOCK, HOLDLOCK) WHERE id = ?', [$id]));
+        $rows = rows(sql('SELECT status, customer_id FROM dbo.orders WITH (UPDLOCK, HOLDLOCK) WHERE id = ?', [$id]));
         if (!$rows || !in_array($next, status_next((string)$rows[0]['status']), true)) {
             throw new DomainException('Only the next valid delivery status is permitted.');
         }
@@ -25,7 +25,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
         sqlsrv_free_stmt($stmt);
         if ($changed !== 1) throw new DomainException('Order changed; refresh and try again.');
         sql('INSERT INTO dbo.order_status_events(order_id,status,note) VALUES(?,?,?)',
-            [$id,$next,$note !== '' ? $note : 'Updated by book administrator']);
+            [$id,$next,$rows[0]['customer_id'] !== null && $note !== '' ? $note : 'Updated by book administrator']);
         audit_admin($actor, 'order_' . $next, (int)$id);
         if (!sqlsrv_commit(db())) throw new RuntimeException('Could not save delivery status.');
         $started = false;
