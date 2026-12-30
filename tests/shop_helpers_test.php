@@ -4,7 +4,7 @@ if (PHP_SAPI !== 'cli') {
     http_response_code(404);
     exit;
 }
-require_once __DIR__ . '/../includes/shop.php';
+require_once __DIR__ . '/../public/_bootstrap.php';
 
 function assert_same(mixed $expected, mixed $actual, string $description): void
 {
@@ -40,7 +40,7 @@ assert_same('', open_library_cover('https://ia601601.us.archive.org/cover.jpg'),
 assert_same(1, preg_match("~img-src 'self' https://covers\\.openlibrary\\.org https://archive\\.org https://\\*\\.archive\\.org$~m", $headers), 'cover redirect policy');
 assert_same(2, substr_count($headers, 'archive.org'), 'archive access only for images');
 foreach (['catalog.php', 'wishlist.php'] as $page) {
-    $source = file_get_contents(__DIR__ . '/../' . $page);
+    $source = file_get_contents(APP_ROOT . '/Views/' . ($page === 'catalog.php' ? 'Store/' : 'Account/') . $page);
     assert_same(true, str_contains($source, 'assets/cover-fallback.js'), 'external fallback on ' . $page);
     assert_same(false, str_contains($source, 'onerror='), 'no blocked inline handler on ' . $page);
 }
@@ -51,7 +51,7 @@ foreach (['index.php' => 'assets/recommendations.js', 'login.php' => 'Starbound 
           'admin_audit.php' => null, 'admin_recovery.php' => null,
           'about.php' => 'DAT6007', 'privacy.php' => 'Retention and requests'] as $page => $expected) {
     // Isolate entry points that exit after rendering (e.g. the admin login).
-    $entry = var_export(__DIR__ . '/../' . $page, true);
+    $entry = var_export(__DIR__ . '/../public/' . $page, true);
     $code = '$_SERVER["REQUEST_METHOD"]="GET"; ';
     if ($expected === null) {
         $code .= 'register_shutdown_function(function(){ echo "status=" . http_response_code(); }); ';

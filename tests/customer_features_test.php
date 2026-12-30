@@ -1,7 +1,8 @@
 <?php
 declare(strict_types=1);
 if (PHP_SAPI !== 'cli') exit;
-require_once __DIR__ . '/../includes/administrator.php';
+require_once __DIR__ . '/../public/_bootstrap.php';
+require_once APP_ROOT . '/Auth/administrator.php';
 function check_auth(bool $ok, string $what): void {
     if (!$ok) throw new RuntimeException('Auth test failed: ' . $what);
 }

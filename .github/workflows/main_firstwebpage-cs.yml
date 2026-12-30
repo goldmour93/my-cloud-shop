@@ -52,28 +52,19 @@ jobs:
           PYTHONPATH=python-function python -c "from function_app import app; assert app is not None; print('Azure Functions app imports successfully')"
 
       - name: Check account order-tracking browser JavaScript syntax
-        run: node --check assets/order_tracking.js
+        run: node --check public/assets/order_tracking.js
       - name: Check recommendation browser script syntax
-        run: node --check assets/recommendations.js
-      - name: Check if composer.json exists
-        id: check_files
-        uses: andstor/file-existence-action@v1
-        with:
-          files: 'composer.json'
-      - name: Run composer install if composer.json exists
-        if: steps.check_files.outputs.files_exists == 'true'
-        run: composer validate --no-check-publish && composer install --prefer-dist --no-progress
+        run: node --check public/assets/recommendations.js
+      - name: Build and test the Azure web root
+        run: |
+          python tools/package_web.py
+          bash tests/monitoring_http.sh dist
       - name: Upload artifact for deployment job
         uses: actions/upload-artifact@v4
         with:
           name: php-app
-          path: |
-            .
-            !tools/**
-            !tests/**
-            !**/__pycache__/**
-            !python-function/**
-            !python-function
+          path: dist/
+          if-no-files-found: error
 
       # This ZIP is downloadable from the successful PR run's Artifacts section.
       # The root contains host.json, never an enclosing python-function folder.
