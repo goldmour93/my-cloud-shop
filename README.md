@@ -1,5 +1,7 @@
 # Starbound Books — sci-fi & fantasy demonstration bookshop
 
+See [performance monitoring, baseline and test instructions](docs/PERFORMANCE.md).
+
 PHP and Azure SQL bookstore deployed to **Azure App Service** using GitHub Actions. This is a **university coursework demonstration, not a real retailer**. The eight book titles, authors and ISBNs refer to **real published editions**; GBP prices, quantities, availability and checkout are **fictional simulations**. **No payment is collected.**
 
 ## Reader privacy

@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 require_once __DIR__ . '/includes/auth.php';
+require_once __DIR__ . '/includes/performance.php';
 
 $search = trim((string) ($_GET['q'] ?? ''));
 $search = substr($search, 0, 100);
@@ -26,11 +27,11 @@ try {
         $where[] = '(p.name LIKE ? OR p.author LIKE ? OR p.sku LIKE ?)';
         array_push($parameters, '%' . $search . '%', '%' . $search . '%', '%' . $search . '%');
     }
-    $books = rows(sql(
+    $books = catalogue_records(
         'SELECT TOP (100) p.id, p.sku, p.name, p.author, p.genre, p.book_format, p.description, p.price, p.stock, p.cover_url
          FROM dbo.products AS p WHERE ' . implode(' AND ', $where) . ' ORDER BY ' . $orderBy,
         $parameters
-    ));
+    );
 } catch (Throwable $e) {
     unavailable($e);
 }

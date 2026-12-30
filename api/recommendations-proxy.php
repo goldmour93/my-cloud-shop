@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/../includes/shop.php';
+require_once __DIR__ . '/../includes/performance.php';
 
 header('Content-Type: application/json; charset=utf-8');
 header('X-Content-Type-Options: nosniff');
@@ -59,7 +60,7 @@ if (function_exists('curl_init')) {
             CURLOPT_SSL_VERIFYPEER => true,
             CURLOPT_SSL_VERIFYHOST => 2,
         ]);
-        $body = curl_exec($handle);
+        $body = measure_public_call('recommendations', static fn() => curl_exec($handle));
         $status = (int) curl_getinfo($handle, CURLINFO_RESPONSE_CODE);
         curl_close($handle);
     }
@@ -71,8 +72,11 @@ if (function_exists('curl_init')) {
         'follow_location' => 0,
         'ignore_errors' => true,
     ]]);
-    $body = @file_get_contents($url, false, $context, 0, 262145);
-    foreach ($http_response_header ?? [] as $header) {
+    [$body, $responseHeaders] = measure_public_call('recommendations', static function () use ($url, $context) {
+        $result = @file_get_contents($url, false, $context, 0, 262145);
+        return [$result, $http_response_header ?? []];
+    });
+    foreach ($responseHeaders as $header) {
         if (preg_match('/^HTTP\/[\d.]+ (\d{3})/', $header, $matches)) {
             $status = (int) $matches[1];
             break;
