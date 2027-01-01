@@ -1,80 +1,96 @@
 # Starbound Books
 
-A CloudCart coursework bookshop built with PHP, Azure SQL and a Python Azure Function. The eight titles are published books. Prices, stock, payments and delivery are simulations. Use fictional customer details.
+**[Open the bookshop](https://firstwebpage-cs-gbgsh8dzdjg4d0aw.italynorth-01.azurewebsites.net/)** · [Browse the catalogue](https://firstwebpage-cs-gbgsh8dzdjg4d0aw.italynorth-01.azurewebsites.net/catalog.php) · [View the JSON API](https://firstwebpage-cs-gbgsh8dzdjg4d0aw.italynorth-01.azurewebsites.net/api/books.php?genre=Fantasy) · [GitHub Actions](https://github.com/goldmour93/my-cloud-shop/actions)
 
-## Finding the code
+Starbound Books is a science fiction and fantasy bookshop built for the CloudCart project at Cardiff Metropolitan University. Readers can discover books, save favourites and follow an order from checkout to delivery. The shop runs on Azure App Service with Azure SQL Database and a Python recommendation service.
 
-| Directory | Responsibility |
+> **Coursework demo** — The books are real. Prices, stock, payments and deliveries are simulated. Use fictional customer details. No money changes hands and no orders are shipped.
+
+## Explore the shop
+
+| Area | What it does |
 | --- | --- |
-| `public/` | Web root, page controllers, JSON endpoints in `api/`, browser assets and Google verification |
-| `app/Views/` | Shared layout and templates for Store, Account, Auth, Admin and Info |
-| `app/Auth/` | Reader and administrator access, Google sign-in and authenticator codes |
-| `app/Shop/` | Catalogue, basket, payments and order transitions |
-| `app/Http/` | Sessions, CSRF protection, redirects and response headers |
-| `app/Infrastructure/` | SQL Server access and performance timing |
-| `app/Privacy/` | Reader activity, export and account deletion |
-| `db/` | Numbered Azure SQL scripts |
-| `python-function/` | Independently deployed recommendation service |
-| `tests/`, `tools/` | Automated checks, packaging and performance measurements |
+| Catalogue | Browse by genre, search by title or author, and sort by price. The homepage suggests available books by genre. |
+| Basket and checkout | Add books before signing in, change quantities and place a simulated order. Checkout checks stock and calculates the total from stored prices. |
+| Reader account | Save a wishlist, track orders, set up an authenticator app and export personal data through the Privacy Centre. |
+| Administration | Authorised staff manage inventory and order status. Access requires an individual administrator grant and authenticator verification. |
 
-For example, `/catalog.php` runs `public/catalog.php`, which loads `public/_bootstrap.php` and renders `app/Views/Store/catalog.php`. Browser URLs and the Google callback path stay the same.
+## How the shop works
 
-## Run locally
+**Catalogue.** When a reader opens [the fantasy catalogue](https://firstwebpage-cs-gbgsh8dzdjg4d0aw.italynorth-01.azurewebsites.net/catalog.php?genre=Fantasy), [the PHP controller](public/catalog.php) validates the filter and requests matching books through the [catalogue module](app/Shop/catalogue.php). The [store template](app/Views/Store/catalog.php) renders the results. This separation lets the HTML page and the JSON API share catalogue logic.
 
-From the repository root with PHP 8.2 on your PATH, run
+**Checkout.** A basket holds a reader’s selections without reserving stock. At checkout, a SQL transaction reduces stock only if enough copies remain for each item. If any item fails that check, the transaction rolls back earlier reductions. Each order line keeps the title and price at purchase so later catalogue edits leave past receipts intact.
+
+**Recommendations.** The browser calls a [PHP proxy](public/api/recommendations-proxy.php). A [Python Azure Function](python-function/function_app.py) reads the public books API and selects up to three available titles. It uses the same catalogue as the storefront without needing database credentials.
+
+## Repository guide
+
+| Location | Contents |
+| --- | --- |
+| [public/](public/) | Browser-facing PHP pages, [JSON endpoints](public/api/) and [CSS and JavaScript](public/assets/) |
+| [app/Shop/](app/Shop/) and [app/Views/](app/Views/) | Shopping and order logic, page templates and shared layouts |
+| [app/Auth/](app/Auth/), [app/Http/](app/Http/) and [app/Privacy/](app/Privacy/) | Authentication, sessions, request protection and account data controls |
+| [app/Infrastructure/](app/Infrastructure/) | SQL Server connections and performance measurements |
+| [db/](db/) | Numbered SQL scripts for the schema and demo inventory |
+| [python-function/](python-function/) | Recommendation service and its tests |
+| [tests/](tests/), [tools/](tools/) and [workflows](.github/workflows/) | Automated checks, benchmarks, packaging and deployment |
+
+## Local development
+
+To preview the homepage, run PHP from the repository root with `public/` as the web root.
 
 ```sh
 php -S 127.0.0.1:8000 -t public
 ```
 
-Open http://127.0.0.1:8000/ to preview the homepage. Database-backed pages require the Microsoft SQL Server PHP extension and access to a configured database. Use a separate development database for local testing. Set both server and database explicitly to override the Azure defaults.
+Open [127.0.0.1:8000](http://127.0.0.1:8000/). Catalogue, account and checkout features require Microsoft’s `sqlsrv` PHP extension and a configured SQL Server or Azure SQL development database.
 
-Azure App Service application settings (Configuration / Environment variables):
+<details>
+<summary><strong>Database and environment settings</strong></summary>
 
-| Name | Purpose |
+For an isolated development database, set all four database variables before starting PHP. The application falls back to the Azure server and database names when those two settings are absent. Credentials belong in the environment, outside version control.
+
+| Component | Environment variables |
 | --- | --- |
-| `DB_USER` | Azure SQL login; never commit it |
-| `DB_PASSWORD` | Azure SQL password; never commit it |
-| `DB_SERVER` | Optional, defaults to `tcp:callum-sql-italy.database.windows.net,1433` |
-| `DB_NAME` | Optional, defaults to `callumitaly` |
+| PHP database connection | `DB_SERVER`, `DB_NAME`, `DB_USER`, `DB_PASSWORD` |
+| Authenticator enrolment | `MFA_ENCRYPTION_KEY` (32 random bytes encoded as Base64) |
+| Optional Google sign-in | `GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET`, `GOOGLE_OAUTH_REDIRECT_URI` |
+| PHP recommendation proxy | `RECOMMENDATIONS_FUNCTION_URL` points to the deployed Function endpoint |
+| Python Function | `BOOKS_API_URL` points to the shop’s public books API |
 
-The App Service must support PHP and Microsoft's `sqlsrv` extension and have network access to SQL.
+For a fresh database, run [the SQL scripts](db/) individually in order 01, 02, 03, 05 and 06. Script 04 is an optional legacy reader import.
 
-A previous public commit reportedly exposed an Azure SQL credential. **Rotate/revoke it if it was ever valid**; changing README or deleting the file does not remove secrets from Git history.
+> **Data reset** — Script 02 clears baskets and replaces demo inventory. It is intended for initial setup on an empty development database.
 
-## Database and account setup
-
-Reorganising the PHP files requires no SQL changes. For a new database, run each script separately in order.
-
-1. Run scripts 01 and 02 from `db/` in order. **Script 02 clears baskets and replaces demo inventory.** Skip reseeding an existing deployment.
-2. Apply [customer features](db/03_customer_features.sql). The [legacy reader import](db/04_import_legacy_readers_optional.sql) is optional.
-3. Apply [administrator security](db/05_admin_security.sql), then [reader privacy](db/06_customer_privacy.sql).
-
-Configure Google OAuth and the MFA encryption key separately. Administrators need an individual grant and MFA. Use disposable readers for privacy tests. Recommendations run in a separate Function App.
+</details>
 
 ## Testing and deployment
+
+The [GitHub Actions workflow](.github/workflows/main_firstwebpage-cs.yml) checks PHP, JavaScript and Python, runs the test suites and verifies HTTP responses against both the source and packaged layouts. Pushes to `main` deploy the PHP site to Azure App Service. The Python Function has a separate deployment workflow.
+
+The [packaging script](tools/package_web.py) copies the contents of `public/` to the deployment root and the PHP modules to `_app/`. The [bootstrap file](public/_bootstrap.php) resolves the module path in both layouts. SQL scripts and tests stay outside the web package.
+
+[Workflow run #47](https://github.com/goldmour93/my-cloud-shop/actions/runs/52969346127) shows a successful build, deployment and smoke test. The smoke test checks that PHP responds and the catalogue returns valid book data.
+
+<details>
+<summary><strong>Test commands and performance checks</strong></summary>
+
+The test suites run on PHP 8.2 and Python 3.11. CI also checks the Azure Functions SDK import on Python 3.15. The full privacy test fixture uses `pdo_sqlite` with `sqlsrv` disabled. The HTTP checks use Bash.
 
 ```sh
 php tests/shop_helpers_test.php
 php tests/customer_features_test.php
 php tests/performance_test.php
 python -m unittest discover -s tests -p test_performance.py
+python -m unittest discover -s python-function/tests
 bash tests/monitoring_http.sh
 ```
 
-The full privacy fixture runs in CI using SQLite with the SQL Server extension disabled.
+[The performance tool](tools/performance.py) reads the deployed hostname from `STARBOUND_APP_HOST`, without a URL scheme or path. The workflow runs the post-deployment check on `main` when the repository variable `STARBOUND_SMOKE_ENABLED` is `true`.
 
-GitHub Actions builds a fresh `dist/` with `python tools/package_web.py`. It copies the public files to the deployment root and PHP modules to `_app/` for Azure App Service. Modules reject direct requests. The build checks HTTP responses against both layouts. Pushes to `main` deploy to `firstwebpage-cs`. Keep the repository root outside the web root.
+| Command | Measurement |
+| --- | --- |
+| `python tools/performance.py smoke` | Health and catalogue response checks |
+| `python tools/performance.py compare` | Sequential and paired catalogue requests, followed by recommendation timings |
 
-## What to test for your coursework
-
-1. Load the homepage, book covers, the two genre filters, author search and price sort.
-2. Confirm eight active ISBN records in SQL. Broken cover fetches should fall back to CSS artwork; an unavailable ISBN cover is not a database error.
-3. Add books to the basket and update quantities.
-4. Complete checkout using **fake** name, email and shipping address, check that a saved order appears and SQL stock falls.
-5. Verify that ordering more books than exist cannot oversell stock.
-6. Sign in as an approved administrator with MFA and edit a book's price/stock, then confirm changes appear on the site.
-7. Call `/api/books.php` and confirm JSON contains only published active products, no credentials or customer data.
-8. Test the existing Python Azure Function read-only recommendations API.
-
-**Limitations:** No real payments, fulfilment provider or real retailer inventory. Google OAuth needs external provider credentials before it works. MFA requires a separate Azure encryption key and offers recovery codes for administrators only. Legacy guest orders are not automatically linked to accounts. Verification, GDPR rights workflows, production identity assurance and scale-out sessions still require more work before a real e-commerce launch.
+</details>
