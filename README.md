@@ -46,11 +46,11 @@ A previous public commit reportedly exposed an Azure SQL credential. **Rotate/re
 
 Reorganising the PHP files requires no SQL changes. For a new database, run each script separately in order.
 
-1. Follow the [catalogue guide](docs/CATALOGUE.md) for scripts 01 and 02. **Script 02 clears baskets and replaces demo inventory.** Skip reseeding an existing deployment.
+1. Run scripts 01 and 02 from `db/` in order. **Script 02 clears baskets and replaces demo inventory.** Skip reseeding an existing deployment.
 2. Apply [customer features](db/03_customer_features.sql). The [legacy reader import](db/04_import_legacy_readers_optional.sql) is optional.
 3. Apply [administrator security](db/05_admin_security.sql), then [reader privacy](db/06_customer_privacy.sql).
 
-Follow the [customer setup guide](docs/CUSTOMER_FEATURES_SETUP.md) for Google OAuth and the MFA encryption key. Administrators need an [individual grant and MFA](docs/ADMIN_SETUP.md). Use disposable readers for [privacy tests](docs/READER_PRIVACY.md). See [recommendations](docs/RECOMMENDATIONS.md) for the separate Function App.
+Configure Google OAuth and the MFA encryption key separately. Administrators need an individual grant and MFA. Use disposable readers for privacy tests. Recommendations run in a separate Function App.
 
 ## Testing and deployment
 
@@ -62,7 +62,7 @@ python -m unittest discover -s tests -p test_performance.py
 bash tests/monitoring_http.sh
 ```
 
-The full privacy fixture runs in CI using SQLite with the SQL Server extension disabled. See [performance monitoring](docs/PERFORMANCE.md) for benchmarking.
+The full privacy fixture runs in CI using SQLite with the SQL Server extension disabled.
 
 GitHub Actions builds a fresh `dist/` with `python tools/package_web.py`. It copies the public files to the deployment root and PHP modules to `_app/` for Azure App Service. Modules reject direct requests. The build checks HTTP responses against both layouts. Pushes to `main` deploy to `firstwebpage-cs`. Keep the repository root outside the web root.
 
@@ -75,6 +75,6 @@ GitHub Actions builds a fresh `dist/` with `python tools/package_web.py`. It cop
 5. Verify that ordering more books than exist cannot oversell stock.
 6. Sign in as an approved administrator with MFA and edit a book's price/stock, then confirm changes appear on the site.
 7. Call `/api/books.php` and confirm JSON contains only published active products, no credentials or customer data.
-8. Test the existing Python Azure Function read-only recommendations API; then run the additional customer-feature checks in `docs/CUSTOMER_FEATURES_SETUP.md`.
+8. Test the existing Python Azure Function read-only recommendations API.
 
 **Limitations:** No real payments, fulfilment provider or real retailer inventory. Google OAuth needs external provider credentials before it works. MFA requires a separate Azure encryption key and offers recovery codes for administrators only. Legacy guest orders are not automatically linked to accounts. Verification, GDPR rights workflows, production identity assurance and scale-out sessions still require more work before a real e-commerce launch.
